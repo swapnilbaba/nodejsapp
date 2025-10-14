@@ -1,4 +1,79 @@
-This is my 1st line of code
-/nThis is my 2nd line of code
-/nThis is my 3rd line of code
-/nThis is my 4th line of code - I am deploying code automatically and web application will update automatically as per my code
+# ------------------------------
+# CI/CD Pipeline: GitHub -> Jenkins -> AWS Nginx
+# ------------------------------
+
+# 1️⃣ Prepare AWS Nginx Server
+sudo adduser deployer                    # optional: create deployer user
+sudo chown -R deployer:deployer /var/www/html   # give deploy permissions
+ssh-keygen -t ed25519 -C "jenkins-deploy-key"   # generate SSH key
+cat id_ed25519_jenkins.pub >> ~/.ssh/authorized_keys   # allow SSH login
+chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys
+
+# 2️⃣ Jenkins Setup (UI only)
+# - Create Pipeline job
+# - General:
+#     Name: Deploy_NodeJSApp
+#     GitHub project: https://github.com/swapnilbaba/nodejsapp
+# - Build Triggers:
+#     Tick: GitHub hook trigger for GITScm polling
+# - Pipeline:
+#     Definition: Pipeline script from SCM
+#     SCM: Git
+#     Repository URL: https://github.com/swapnilbaba/nodejsapp.git
+#     Branch: */main
+#     Script Path: Jenkinsfile
+# - Advanced: leave default
+
+# 3️⃣ Jenkins SSH Credential
+# - Kind: SSH Username with private key
+# - Username: deployer (or root)
+# - Private Key: paste /root/.ssh/id_ed25519_jenkins
+# - ID: jenkins-ssh-credential-id
+
+# 4️⃣ GitHub Webhook
+# - URL: http://jenkins.sadhix.com/github-webhook/
+# - Content type: application/json
+# - Trigger: Just the push event
+
+# 5️⃣ Jenkinsfile (in repo)
+pipeline {
+    agent any
+    environment {
+        REMOTE_USER = "deployer"
+        REMOTE_HOST = "YOUR_AWS_PUBLIC_IP"
+        REMOTE_DIR  = "/var/www/html"
+    }
+    stages {
+        stage('Clone Repository') {
+            steps { checkout scm }
+        }
+        stage('Deploy to Nginx') {
+            steps {
+                sshagent(['jenkins-ssh-credential-id']) {
+                    sh """
+                        rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./ ${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DIR}/
+                        ssh -o StrictHostKeyChecking=no ${REMOTE_USER}@${REMOTE_HOST} "sudo systemctl restart nginx"
+                    """
+                }
+            }
+        }
+    }
+}
+
+# 6️⃣ Workflow Summary
+#  - Edit index.html locally
+#  - git add, git commit, git push
+#  - GitHub webhook triggers Jenkins
+#  - Jenkins clones repo -> copies files -> restarts Nginx
+#  - Website updates automatically
+
+# 7️⃣ HTML Example (index.html)
+<p>This is my 1st line of code</p>
+<p>This is my 2nd line of code</p>
+<p>This is my 3rd line of code</p>
+<p>This is my 4th line of code - I am deploying code automatically and web application will update automatically as per my code</p>
+
+# ------------------------------
+# DONE! CI/CD fully automatic
+# ------------------------------
+
