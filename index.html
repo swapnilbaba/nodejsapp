@@ -1,41 +1,100 @@
-# ------------------------------
-# CI/CD Pipeline: GitHub -> Jenkins -> AWS Nginx
-# ------------------------------
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CI/CD Pipeline: GitHub -> Jenkins -> AWS Nginx</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 20px;
+            background: #f9f9f9;
+            color: #333;
+        }
+        h1, h2 {
+            color: #005a9c;
+        }
+        code {
+            background: #eee;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #272822;
+            color: #f8f8f2;
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        ul {
+            margin-top: 0;
+        }
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 8px #ccc;
+        }
+    </style>
+</head>
+<body>
+    <h1>CI/CD Pipeline: GitHub &rarr; Jenkins &rarr; AWS Nginx</h1>
 
-# 1️⃣ Prepare AWS Nginx Server
-sudo adduser deployer                    # optional: create deployer user
-sudo chown -R deployer:deployer /var/www/html   # give deploy permissions
-ssh-keygen -t ed25519 -C "jenkins-deploy-key"   # generate SSH key
-cat id_ed25519_jenkins.pub >> ~/.ssh/authorized_keys   # allow SSH login
-chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys
+    <div class="section">
+        <h2>1️⃣ Prepare AWS Nginx Server</h2>
+        <ul>
+            <li><code>sudo adduser deployer</code> (optional: create deployer user)</li>
+            <li><code>sudo chown -R deployer:deployer /var/www/html</code> (give deploy permissions)</li>
+            <li><code>ssh-keygen -t ed25519 -C "jenkins-deploy-key"</code> (generate SSH key)</li>
+            <li><code>cat id_ed25519_jenkins.pub &gt;&gt; ~/.ssh/authorized_keys</code> (allow SSH login)</li>
+            <li><code>chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys</code></li>
+        </ul>
+    </div>
 
-# 2️⃣ Jenkins Setup (UI only)
-# - Create Pipeline job
-# - General:
-#     Name: Deploy_NodeJSApp
-#     GitHub project: https://github.com/swapnilbaba/nodejsapp
-# - Build Triggers:
-#     Tick: GitHub hook trigger for GITScm polling
-# - Pipeline:
-#     Definition: Pipeline script from SCM
-#     SCM: Git
-#     Repository URL: https://github.com/swapnilbaba/nodejsapp.git
-#     Branch: */main
-#     Script Path: Jenkinsfile
-# - Advanced: leave default
+    <div class="section">
+        <h2>2️⃣ Jenkins Setup (UI only)</h2>
+        <ul>
+            <li>Create Pipeline job with name <code>Deploy_NodeJSApp</code></li>
+            <li>General - GitHub project: <a href="https://github.com/swapnilbaba/nodejsapp" target="_blank">https://github.com/swapnilbaba/nodejsapp</a></li>
+            <li>Build Triggers - Tick <em>GitHub hook trigger for GITScm polling</em></li>
+            <li>Pipeline:
+                <ul>
+                    <li>Definition: Pipeline script from SCM</li>
+                    <li>SCM: Git</li>
+                    <li>Repository URL: <code>https://github.com/swapnilbaba/nodejsapp.git</code></li>
+                    <li>Branch: <code>*/main</code></li>
+                    <li>Script Path: <code>Jenkinsfile</code></li>
+                    <li>Advanced: leave default</li>
+                </ul>
+            </li>
+        </ul>
+    </div>
 
-# 3️⃣ Jenkins SSH Credential
-# - Kind: SSH Username with private key
-# - Username: deployer (or root)
-# - Private Key: paste /root/.ssh/id_ed25519_jenkins
-# - ID: jenkins-ssh-credential-id
+    <div class="section">
+        <h2>3️⃣ Jenkins SSH Credential</h2>
+        <ul>
+            <li>Kind: SSH Username with private key</li>
+            <li>Username: <code>deployer</code> (or root)</li>
+            <li>Private Key: paste <code>/root/.ssh/id_ed25519_jenkins</code></li>
+            <li>ID: <code>jenkins-ssh-credential-id</code></li>
+        </ul>
+    </div>
 
-# 4️⃣ GitHub Webhook
-# - URL: http://jenkins.sadhix.com/github-webhook/
-# - Content type: application/json
-# - Trigger: Just the push event
+    <div class="section">
+        <h2>4️⃣ GitHub Webhook</h2>
+        <ul>
+            <li>URL: <a href="http://jenkins.sadhix.com/github-webhook/" target="_blank">http://jenkins.sadhix.com/github-webhook/</a></li>
+            <li>Content type: <code>application/json</code></li>
+            <li>Trigger: Just the push event</li>
+        </ul>
+    </div>
 
-# 5️⃣ Jenkinsfile (in repo)
+    <div class="section">
+        <h2>5️⃣ Jenkinsfile (in repo)</h2>
+        <pre>
 pipeline {
     agent any
     environment {
@@ -59,21 +118,31 @@ pipeline {
         }
     }
 }
+        </pre>
+    </div>
 
-# 6️⃣ Workflow Summary
-#  - Edit index.html locally
-#  - git add, git commit, git push
-#  - GitHub webhook triggers Jenkins
-#  - Jenkins clones repo -> copies files -> restarts Nginx
-#  - Website updates automatically
+    <div class="section">
+        <h2>6️⃣ Workflow Summary</h2>
+        <ul>
+            <li>Edit <code>index.html</code> locally</li>
+            <li><code>git add</code>, <code>git commit</code>, <code>git push</code></li>
+            <li>GitHub webhook triggers Jenkins</li>
+            <li>Jenkins clones repo &rarr; copies files &rarr; restarts Nginx</li>
+            <li>Website updates automatically</li>
+        </ul>
+    </div>
 
-# 7️⃣ HTML Example (index.html)
-<p>This is my 1st line of code</p>
-<p>This is my 2nd line of code</p>
-<p>This is my 3rd line of code</p>
-<p>This is my 4th line of code - I am deploying code automatically and web application will update automatically as per my code</p>
+    <div class="section">
+        <h2>7️⃣ HTML Example (index.html)</h2>
+        <p>This is my 1st line of code</p>
+        <p>This is my 2nd line of code</p>
+        <p>This is my 3rd line of code</p>
+        <p>This is my 4th line of code - I am deploying code automatically and web application will update automatically as per my code</p>
+    </div>
 
-# ------------------------------
-# DONE! CI/CD fully automatic
-# ------------------------------
+    <div class="section" style="background:#dff0d8; color:#3c763d;">
+        <strong>✅ DONE! CI/CD fully automatic</strong>
+    </div>
+</body>
+</html>
 
